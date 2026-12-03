@@ -300,6 +300,10 @@ class CLINGPipeline(FullImageTextPersonSearch):
         self.strict_base = bool(paper_options.STRICT_BASE)
         self.use_legacy_heads = not (self.paper_method_only or self.strict_base)
         self.paper_lambda_res_loss = float(shared_cue_config.lambda_res)
+        self.paper_residual_topk = int(shared_cue_config.topk_confusers)
+        self.paper_residual_temperature = float(shared_cue_config.residual_temperature)
+        self.paper_calibration_temperature = float(calibration_config.calibration_temperature)
+        self.paper_confuser_beta = float(calibration_config.beta)
         self.paper_additive = bool(paper_options.PAPER_ADDITIVE)
         self.paper_lambda_g = float(paper_options.PAPER_LAMBDA_G)
         self.paper_lambda_r = float(paper_options.PAPER_LAMBDA_R)
@@ -1623,7 +1627,10 @@ class CLING(CLINGPipeline):
                 g = self.paper_graph.score(query, visual)
                 terms = ranking_losses(sim[row], g, query_cues[row], visual_cues, ids == pid,
                                        self.paper_lambda_g, self.paper_lambda_r, calibrate=cal_ramp > 0,
-                                       supervised_mask=supervised)
+                                       supervised_mask=supervised, residual_topk=self.paper_residual_topk,
+                                       residual_temperature=self.paper_residual_temperature,
+                                       calibration_temperature=self.paper_calibration_temperature,
+                                       confuser_beta=self.paper_confuser_beta)
                 for name, term in terms.items():
                     if term is not None:
                         groups[name].append(term)

@@ -386,13 +386,19 @@ def _confuser_posterior(sim, graph_scores, residual, fused):
 
 
 def ranking_losses(sim, graph_scores, query_cue, visual_cues, positive_mask,
-                   lambda_g, lambda_r, calibrate=True, *, supervised_mask=None):
-    """Compute Eqs. 12 and 14 for one query–image pair.
+                   lambda_g, lambda_r, calibrate=True, *, supervised_mask=None,
+                   residual_topk=16, residual_temperature=0.07,
+                   calibration_temperature=_CALIBRATION_TEMPERATURE, confuser_beta=1.0):
+    """Compute residual supervision and confuser calibration for one query–image pair.
 
     None marks an ineligible query for that objective's own minibatch average.
     Internal calibration coefficients (0.05, 0.05, 0.1) follow the submission;
     apply the overall training weights and ramps at the caller.
     """
+    if residual_temperature <= 0:
+        raise ValueError("The residual loss temperature must be positive.")
+    if calibration_temperature <= 0 or confuser_beta < 0:
+        raise ValueError("Calibration requires a positive temperature and nonnegative confuser weight.")
     losses = {"res": None, "cal": None}
     dtype = torch.promote_types(torch.float32, sim.dtype)
     sim = sim.reshape(-1).to(dtype)
@@ -410,8 +416,12 @@ def ranking_losses(sim, graph_scores, query_cue, visual_cues, positive_mask,
     a = sim + lambda_g * graph_scores
     residual = residual_scores(query_cue, visual_cues, a.masked_fill(~finite, -torch.inf))
     pos = positive_rows[a[positive_rows].detach().argmax()]
-    neg = negative_rows[a[negative_rows].detach().argmax()]
-    losses["res"] = F.relu(_MARGIN - residual[pos] + residual[neg])
+    hard_negatives = negative_rows
+    if 0 < residual_topk < negative_rows.numel():
+        top = a[negative_rows].detach().topk(residual_topk).indices
+        hard_negatives = negative_rows[top]
+    selected = torch.cat((pos.view(1), hard_negatives))
+    losses["res"] = F.cross_entropy(residual[selected] / residual_temperature, pos.new_zeros(()))
 
     if not calibrate or sim.numel() < 6:
         return losses
@@ -420,12 +430,12 @@ def ranking_losses(sim, graph_scores, query_cue, visual_cues, positive_mask,
     if posterior is None:
         return losses
 
-    selected = torch.stack([pos, neg])
-    logits = fused[selected] / _CALIBRATION_TEMPERATURE
-    p_conf = posterior[neg]
-    rank = F.softplus(logits[1] - logits[0] + torch.log1p(p_conf))
-    margin = p_conf * F.relu(_MARGIN - fused[pos] + fused[neg])
-    teacher = (residual[selected].detach() / _CALIBRATION_TEMPERATURE).softmax(dim=0)
+    logits = fused[selected] / calibration_temperature
+    p_conf = posterior[hard_negatives]
+    weighted_logits = torch.cat((logits[:1], logits[1:] + torch.log1p(confuser_beta * p_conf)))
+    rank = F.cross_entropy(weighted_logits, pos.new_zeros(()))
+    margin = (p_conf * F.relu(_MARGIN - fused[pos] + fused[hard_negatives])).mean()
+    teacher = (residual[selected].detach() / calibration_temperature).softmax(dim=0)
     consistency = F.kl_div(logits.log_softmax(dim=0), teacher, reduction="sum")
     losses["cal"] = 0.05 * rank + 0.05 * margin + 0.1 * consistency
     return losses
