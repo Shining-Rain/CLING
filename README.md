@@ -1,8 +1,7 @@
 <h1 align="center">CLING</h1>
 
 <p align="center">
-  <strong>Continuous Instance-Level Contrastive Learning<br>
-  over Instance-Bound Graphs for Text-Based Person Search</strong>
+  <strong>Continuous Instance-Level Contrastive Learning over Instance-Bound Graphs for Text-Based Person Search</strong>
 </p>
 
 <p align="center">🎉 Accepted at <strong>AAAI 2027</strong></p>
