@@ -5,7 +5,7 @@
   over Instance-Bound Graphs for Text-Based Person Search</strong>
 </p>
 
-![Congratulations! CLING has been accepted at AAAI 2027.](assets/aaai-2027.svg)
+<p align="center">🎉 Accepted at <strong>AAAI 2027</strong></p>
 
 Text-based person search aims to localize and identify a target person in unconstrained scene images given a natural language description. However, multiple pedestrians within the same scene often share salient visual attributes, making it difficult to distinguish the target through global image-text similarity alone. To address this challenge, we propose **CLING**, a framework that learns discriminative instance-level representations through continuous contrastive learning over instance-bound graphs.
 
