@@ -1,0 +1,23 @@
+_BASE_: "base.yaml"
+MODEL:
+  META_ARCHITECTURE: "CLING"
+  ROI_HEADS:
+    IOU_THRESHOLDS: [0.5]
+    IOU_LABELS: [0, 1]
+    BATCH_SIZE_PER_IMAGE: 128
+  ROI_BOX_HEAD:
+    SMOOTH_L1_BETA: 0.
+    POOLER_SAMPLING_RATIO: 0
+PERSON_SEARCH:
+  DET:
+    CLIP:
+      FREEZE_AT_STAGE2: False
+      FROZEN_BN: False
+      TEXT_DROPOUT: 0.2
+  REID:
+    LOSS:
+      OIM:
+        NUM_LB: 5532
+        LEN_ULB: 5000
+        LB_FACTOR: 30
+        ULB_FACTOR: 30
