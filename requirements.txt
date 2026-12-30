@@ -1,0 +1,13 @@
+# Install matching torch and torchvision builds for your device first.
+numpy
+scipy
+Pillow
+ftfy
+regex
+fvcore
+iopath
+omegaconf
+PyYAML
+tabulate
+termcolor
+tqdm

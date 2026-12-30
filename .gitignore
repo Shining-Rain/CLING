@@ -1,0 +1,6 @@
+/Data/
+/weights/
+/outputs/
+/runs/
+__pycache__/
+*.py[cod]
